@@ -1,229 +1,174 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-  <link rel="icon" href="MIR.png">
-  <title>Mir Raonaq - SBD Project Blog</title>
-
-  <!-- All CSS Plugins -->
-  <link rel="stylesheet" type="text/css" href="css/plugin.css">
-
-  <!-- Main CSS Stylesheet -->
-  <link rel="stylesheet" type="text/css" href="css/style.css">
-
-  <!-- Google Web Fonts  -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Poppins:400,300,500,600,700">
-
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A retrospective and modern smoke test of sentence boundary detection when punctuation is missing.">
+  <meta name="theme-color" content="#101522">
+  <title>Sentence Boundaries Without Punctuation — Mir Raonaq</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --surface: #fff;
+      --ink: #172033;
+      --muted: #4b5870;
+      --line: #dce3ee;
+      --accent: #234fc4;
+      --accent-soft: #e8eefc;
+      --good: #087443;
+      --bad: #a33225;
+      --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #101522;
+        --surface: #171f2e;
+        --ink: #edf2fb;
+        --muted: #b7c3d6;
+        --line: #303c50;
+        --accent: #9db8ff;
+        --accent-soft: #222f4a;
+        --good: #7be0ad;
+        --bad: #ff9a8c;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.65; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 3px; }
+    .wrap { width: min(100% - 40px, 1000px); margin-inline: auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding-block: 22px; }
+    .brand { color: var(--ink); text-decoration: none; font-weight: 750; letter-spacing: -.03em; }
+    .nav { display: flex; gap: 20px; flex-wrap: wrap; font-size: .94rem; }
+    .hero { padding: clamp(52px, 9vw, 110px) 0 64px; }
+    .eyebrow { color: var(--accent); font-size: .78rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { max-width: 850px; margin: 16px 0 20px; font-size: clamp(2.5rem, 7vw, 5.2rem); line-height: 1.04; letter-spacing: -.055em; }
+    h2 { margin: 0 0 16px; font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.18; letter-spacing: -.035em; }
+    h3 { margin: 0 0 8px; font-size: 1.14rem; }
+    p { margin: 0 0 16px; }
+    .lede { max-width: 740px; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.25rem); }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .button { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 650; }
+    .button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+    @media (prefers-color-scheme: dark) { .button.primary { color: #101522; } }
+    main { padding-bottom: 72px; }
+    section { margin-top: 24px; padding: clamp(22px, 4vw, 38px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .section-lede { max-width: 760px; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+    .metric { padding: 18px; border: 1px solid var(--line); border-radius: 14px; }
+    .metric strong { display: block; font-size: clamp(1.7rem, 4vw, 2.35rem); letter-spacing: -.05em; }
+    .metric span { color: var(--muted); font-size: .92rem; }
+    .status { display: inline-block; margin-bottom: 14px; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .8rem; font-weight: 700; }
+    .table-wrap { overflow-x: auto; margin: 20px 0; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: .86rem; }
+    .good { color: var(--good); font-weight: 700; }
+    .bad { color: var(--bad); font-weight: 700; }
+    .note { padding: 14px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); color: var(--ink); }
+    .refs { display: flex; flex-wrap: wrap; gap: 10px 20px; padding-left: 20px; }
+    footer { padding: 28px 0 40px; color: var(--muted); font-size: .92rem; }
+    @media (max-width: 620px) {
+      .wrap { width: min(100% - 28px, 1000px); }
+      .topbar { align-items: flex-start; gap: 14px; flex-direction: column; }
+      .grid { grid-template-columns: 1fr; }
+      th, td { padding-inline: 8px; }
+    }
+  </style>
 </head>
-
 <body>
+  <header class="wrap topbar">
+    <a class="brand" href="https://www.mirraonaq.com/">Mir Raonaq <span aria-hidden="true">/</span> Research</a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#original">2018 study</a>
+      <a href="#follow-up">Modern follow-up</a>
+      <a href="#references">References</a>
+    </nav>
+  </header>
 
+  <div class="wrap">
+    <div class="hero">
+      <p class="eyebrow">Natural language processing · Project retrospective</p>
+      <h1>When punctuation disappears, where does a sentence end?</h1>
+      <p class="lede">Sentence boundaries are easy to overlook when punctuation is present. This project revisits a 2018 experiment on punctuation-free text, preserves its original result, and adds a small, reproducible check with a modern rule-based segmenter.</p>
+      <div class="actions">
+        <a class="button primary" href="#follow-up">See the follow-up</a>
+        <a class="button" href="https://github.com/MirRaonaq/SBD">Data &amp; code</a>
+      </div>
+    </div>
 
+    <main>
+      <section id="question" aria-labelledby="question-title">
+        <p class="eyebrow">The question</p>
+        <h2 id="question-title">Can a segmenter recover boundaries without punctuation?</h2>
+        <p class="section-lede">Sentence boundary detection (SBD) splits a stream of text into sentences. Many practical systems use periods, capitalization, and abbreviation lists as clues. Remove those signals and a reader—or a model—must rely more heavily on word choice, syntax, and context. Some short passages can support more than one plausible segmentation.</p>
+      </section>
 
+      <section id="original" aria-labelledby="original-title">
+        <span class="status">Original experiment · 2018</span>
+        <h2 id="original-title">Splitta struggled as the text became harder</h2>
+        <p class="section-lede">The original class project ran the Splitta sentence-boundary detector on four texts of increasing difficulty. Its archived results report the number of correctly identified boundaries out of the reference total.</p>
+        <div class="table-wrap">
+          <table>
+            <caption class="eyebrow" style="text-align:left;padding:0 13px 10px">Archived project results</caption>
+            <thead><tr><th scope="col">Difficulty</th><th scope="col">Correct boundaries</th><th scope="col">Accuracy</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Easy</th><td>9 / 10</td><td>90%</td></tr>
+              <tr><th scope="row">Medium</th><td>16 / 18</td><td>88.9%</td></tr>
+              <tr><th scope="row">Hard</th><td>6 / 8</td><td>75%</td></tr>
+              <tr><th scope="row">Extremely hard, no punctuation</th><td>1 / 8</td><td>12.5%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note"><strong>How to read this:</strong> these are the original report's counts, not a standardized benchmark score. The four test texts were small and course-created. Their contents are not republished here.</p>
+      </section>
 
-  <div id="main">
-    <div class="container">
-      <div class="row">
-        <div class="col-md-12 page-body">
-          <div class="row">
-            <div class="title">
-              <h2 align="middle">SBD Without Punctuation <br> Project Blog</h2>
-            </div>
-            <div class="sub-title">
-              <h2>Mir Raonaq</h2>
-              <h4><a href="https://www.mirraonaq.com/" target="_blank">Home</a></h4>
+      <section id="follow-up" aria-labelledby="follow-up-title">
+        <span class="status">Modern follow-up · pySBD 0.3.4</span>
+        <h2 id="follow-up-title">Punctuation removal erased every cue this rule-based baseline used</h2>
+        <p class="section-lede">I ran pySBD on four neutral, synthetic samples (44 hand-written sentences total) in two conditions: sentence punctuation retained, then all punctuation removed. Reference sentence boundaries are manually specified in the reproducible script.</p>
+        <div class="grid" aria-label="Overall boundary F1 score by condition">
+          <div class="metric"><strong class="good">1.00</strong><span>Punctuated control · 40 of 40 boundaries found</span></div>
+          <div class="metric"><strong class="bad">0.00</strong><span>Punctuation removed · 0 of 40 boundaries found</span></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Condition</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th><th scope="col">TP / FP / FN</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Punctuation retained</th><td>1.00</td><td>1.00</td><td class="good">1.00</td><td>40 / 0 / 0</td></tr>
+              <tr><th scope="row">All punctuation removed</th><td>0.00</td><td>0.00</td><td class="bad">0.00</td><td>0 / 0 / 40</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note"><strong>Scope:</strong> this is a controlled smoke test designed to expose pySBD's dependence on punctuation, not a representative corpus or a fair comparison with the 2018 Splitta experiment. A rule-based segmenter is expected to struggle when its boundary rules are removed. A local language-model comparison is not included: no Ollama model was available in this environment.</p>
+        <p>The important distinction is between <em>segmenting punctuated prose</em> and <em>inferring boundaries in punctuation-free text</em>. The first can often be handled with carefully designed rules. The second is a different task: without explicit markers, the answer can depend on context and on how a dataset defines a sentence.</p>
+      </section>
 
-              <h4><a href="https://www.overleaf.com/read/hkzwtmfrgdrf" target="_blank">Project</a></h4>
+      <section id="what-next" aria-labelledby="next-title">
+        <p class="eyebrow">Where the field moved</p>
+        <h2 id="next-title">Modern models train for the missing signal</h2>
+        <p class="section-lede">Segment Any Text (SaT), published at EMNLP 2024, uses multilingual models trained to predict sentence segmentation while explicitly addressing missing punctuation and casing. Its authors report evaluations across 85 languages. That is a more appropriate next comparison than treating a punctuation-oriented rules engine as a punctuation-free solution. SaT was not run for this follow-up; model weights and its runtime dependencies were not available locally.</p>
+        <p class="note"><strong>Next experiment:</strong> evaluate SaT and a local instruction-tuned model on a larger, publicly shareable set with independently checked reference boundaries. Report the source, language, punctuation-ablation method, precision, recall, and F1 separately for each condition.</p>
+      </section>
 
-              <h4><a href="https://github.com/MirRaonaq/SBD" target="_blank">Data & Code</a></h4>
-
-              <h4><a href="https://www.overleaf.com/read/zqxbptrdwqdb" target="_blank">Poster</a></h4>
-            </div>
-
-            <div class="col-md-12 blog-post">
-              <div class="post-title">
-                <h1>Abstract</h1>
-              </div>
-              <p>In this project, we will be focusing on sentence boundary detection (sbd) without punctuation marks. We will be researching current solutions from the Natural Language Processor, (NLP) <a href="https://github.com/lukeorland/splitta" target="_blank">splitta</a> in order to provide us with results. Using the information gathered from conducting multiple tests, we will conclude why sbd is not accurate and form a solution to detect sentence segmentation without punctuation marks.</p>
-            </div>
-
-            <div class="col-md-12 blog-post">
-              <div class="post-title">
-                <h1>Syntactic Parsing</h1>
-              </div>
-              <div class="post-info">
-                <span>November 25, 2018 / by <a href="https://www.mirraonaq.com/" target="_blank">Mir Raonaq</a></span>
-              </div>
-              <p>Parsing is the process of analyzing a string of symbols. Syntactic parsing is the task of recognizing a sentence and assigning a syntactic structure to it. However, structural ambiguity occurs when the grammar can assign more than one parse to a sentence. For example, if a sentence such as “One morning I shot an elephant in my pajamas. How he got into my pajamas I don’t know.” Once parsed, these collection of words would be difficult to analyze due to its ambiguous nature. Simple sentences such as “Good morning, how are you?” are easy for NPL to process because there is no ambiguity and has a straight forward structure. [<a href="https://web.stanford.edu/~jurafsky/slp3/11.pdf" target="_blank">https://web.stanford.edu</a>]</p>
-            </div>
-
-            <div class="col-md-12 blog-post">
-              <div class="post-title">
-                <h1>Part of Speech Tagging (POS)</h1>
-              </div>
-              <div class="post-info">
-                <span>November 21, 2018 / by <a href="https://www.mirraonaq.com/" target="_blank">Mir Raonaq</a></span>
-              </div>
-              <p>A big reason why NLP today has been successful is because of Part of Speech (POS) tagging. It helps programs capture the structure of the sentences and sometimes provides appropriate meanings. The part of speech is split into eight parts, which are nouns, pronouns, adjectives, verbs, adverbs, prepositions, conjunctions and interjections. Based on the current, previous, and next words, the software decides the which part of speech to tag the word with. The most popular tag set is Penn Treebank tagset: </p>
-              <img src="Penn.png" alt="Penn">
-            </div>
-
-              <div class="col-md-12 blog-post">
-                <div class="post-title">
-                  <h1>What Started NLP?</h1>
-                </div>
-                <div class="post-info">
-                  <span>November 18, 2018 / by <a href="https://www.mirraonaq.com/" target="_blank">Mir Raonaq</a></span>
-                </div>
-                <p>The Georgetown experiment in 1954 introduced a fully automated machine that translated more than sixty Russian sentences to English. Researchers began to believe that machine translation would be a solved problem after five years. However, took on a much slower pace, as researchers failed to reach expectations. It was not until 1980 when progression in NLP had picked up again. The introduction of machine learning algorithms for language processing has sparked the interest of researchers. Avram Chomsky (famous for the contributions in linguistics) was a major contributor to the advancement in NLP.</p>
-              </div>
-
-              <div class="col-md-12 blog-post">
-                <div class="post-title">
-                  <h1>How Google uses NLP today!</h1>
-                </div>
-                <div class="post-info">
-                  <span>November 14, 2018 / by <a href="https://www.mirraonaq.com/" target="_blank">Mir Raonaq</a></span>
-                </div>
-                <p>A portion of Googles current success can be in large part to NLP. Google Now uses NLP for syntax, part of speech tagging and parsing in 60+ languages. Semantics for Google Search recognizes entities in text to figure out the best search results for the user. Knowledge extraction to learn relations between entities, recognize events, match entities between queries and documents. All of this cannot be done in a couple of years. To build a company like Google with the software and technology that have developed takes thousands of workers with more than 5 years of craft.
-                </p>
-                <img src="blogpic.png" alt="blog picture">
-              </div>
-
-              <div class="col-md-12 blog-post">
-                <div class="post-title">
-                  <h1>My thoughts on SBD for NLP</h1>
-                </div>
-                <div class="post-info">
-                  <span>November 11, 2018 / by <a href="https://www.mirraonaq.com/" target="_blank">Mir Raonaq</a></span>
-                </div>
-                <p>After completing half of my project on sbd without punctuation. I have come to the realization that it will not be possible to have one system that works for every language. No matter how advanced AI develops, there is no possible way to detect sentence segmentation error free. This is in large part to humans not perfecting punctuation in languages. Although, it might be easy for a human to read and decide where a sentence ends and begins. It’s not for a NLP because of the multitude of exceptions and non-exceptions.
-                </p>
-              </div>
-
-              <div class="col-md-12 blog-post">
-                <div class="post-title">
-                  <h1>Natural Language Processing (NLP) for Arabic</h1>
-                </div>
-                <div class="post-info">
-                  <span>November 8, 2018 / by <a href="https://www.mirraonaq.com/" target="_blank">Mir Raonaq</a></span>
-                </div>
-                <p>Nearly 500 million people worldwide speak Arabic. The language of Arabic holds deep cultural, religious, and political significance. It is the fifth most spoken language in the world, the official language in 22 countries and is one of the six official United Nation languages. However, Arabic has received comparatively little attention in modern computational linguistics. It can be due to a number of reasons such as its complex tokenization. I believe once machine translation progresses, Semitic languages like Arabic will get more attention.
-                </p>
-              </div>
-
-              <div class="col-md-12 blog-post">
-                <div class="post-title">
-                  <h1>Natural Language Processing (NLP)</h1>
-                </div>
-                <div class="post-info">
-                  <span>November 5, 2018 / by <a href="https://www.mirraonaq.com/" target="_blank">Mir Raonaq</a></span>
-                </div>
-                <p>NLP is a branch of Artificial Intelligence (AI). It’s ability of a computer program to understand the human spoken language. Humans speak about 2,000 languages, each language also having their own set of rules. </p>
-                <p><strong>Why is NLP Important? </p>
-                  <p>In short, NLP helps with speech or text analytics. Some examples are text mining, machine translation, and automated question answering. It open doors to new possibilities of AI development, which can lead to efficient programs. </p>
-                  <p><strong>Some NLP Tools:</p>
-                    <p>These programs include various languages</p>
-                    <p><a href="https://github.com/lukeorland/splitta" target="_blank">splitta</a>(used for this project)</p>
-                    <p><a href="https://stanfordnlp.github.io/CoreNLP/" target="_blank">ssplit in CoreNLP</a></p>
-                    <p><a href="http://gmb.let.rug.nl/elephant/about.php" target="_blank">elephant</a></p>
-                  </div>
-
-                  <div class="col-md-12 blog-post">
-                    <div class="post-title">
-                      <h1>SBD for the Arabic language</h1>
-                    </div>
-                    <div class="post-info">
-                      <span>November 2, 2018 / by <a href="https://www.mirraonaq.com/" target="_blank">Mir Raonaq</a></span>
-                    </div>
-                    <p>Sbd for Arabic uses the following set of general rules:</p>
-                    <p>• A period ending a sentence</p>
-                    <p>• Based on the last word of the current sentence and the first word of the next sentence</p>
-                    <p> There is no natural processing language tool for Arabic that can give us data for the error rates. I assume the error rate is higher than English because of the usage of punctuation in Arabic is peculiar. Also more research has been done for the English language.</p>
-                  </div>
-                  <!-- Blog Post Start -->
-                  <div class="col-md-12 blog-post">
-                    <div class="post-title">
-                      <h1>SBD for the English language</h1>
-                    </div>
-                    <div class="post-info">
-                      <span>October 31, 2018 / by <a href="https://www.mirraonaq.com/" target="_blank">Mir Raonaq</a></span>
-                    </div>
-                    <p>Sbd for English uses the following set of general rules:</p>
-                    <p>• A period ending a sentence</p>
-                    <p>• The following token after a period is capitalized</p>
-                    <p>• Multiple abbreviations not ending a sentence</p>
-                    <p>These three strategies work 95% of the time. After including more rules like elephant does, sbd works 99.73%. That is very close to perfect, but not quite there yet. How can we make the error rate 0? Well the problem comes from ambiguous periods that stem from abbreviations, ellipses, and decimal points. There has been rules to combat this but never perfect.
-                    </p>
-
-                  </div>
-
-                  <div class="col-md-12 blog-post">
-                    <div class="post-title">
-                      <h1>Some Problem with SBD</h1>
-                    </div>
-                    <div class="post-info">
-                      <span>October 27, 2018 / by <a href="https://www.mirraonaq.com/" target="_blank">Mir Raonaq</a></span>
-                    </div>
-                    <p>1. One major flaw is detecting the end of a sentence without punctuation, which is what my project research is about.
-                    </p>
-                    <p> 2. Due to low error rates, sbd is a problem some consider to be solved. However, these small errors still lead to misguided data and analytics.
-                    </p>
-                    <p> 3. Most tokenizers are rule-based on each specific language. Such as English has its own set of rules that cannot be used for Italian. This makes it difficult to adapt to new languages. I believe if natural language processing tools continue with rules based segmentation then it will always be hard to adapt to new languages.
-                    </p>
-                  </div>
-
-<div class="col-md-12 text-center">
-  <a href="javascript:void(0)" id="load-more-post" class="load-more-button">Load</a>
-  <div id="post-end-message"></div>
-</div>
-
-</div>
-
-</div>
-
-
-
-<div class="col-md-8 col-md-offset-2">
-
-</div>
-
-</div>
-
-<div class="col-md-12 page-body margin-top-50 footer">
-  <footer>
-    <ul class="menu-link">
-      <li><a href="https://www.mirraonaq.com/" target="_blank" >Home</a></li>
-      <li><a href="https://www.linkedin.com/in/mirraonaq/" target="_blank" >LinkedIn</a></li>
-      <li><a href="https://github.com/MirRaonaq" target="_blank">GitHub</a></li>
-    </ul>
-
-
-
-  </footer>
-</div>
-<!-- Footer End -->
-
-
-</div>
-<!-- Blog Post (Right Sidebar) End -->
-
-</div>
-</div>
-</div>
-<!-- Back to Top Start -->
-<a href="#" class="scroll-to-top"><i class="fa fa-long-arrow-up"></i></a>
-<!-- Back to Top End -->
-
-
-<!-- All Javascript Plugins  -->
-<script type="text/javascript" src="js/jquery.min.js"></script>
-<script type="text/javascript" src="js/plugin.js"></script>
-
-<!-- Main Javascript File  -->
-<script type="text/javascript" src="js/scripts.js"></script>
-
-
+      <section id="references" aria-labelledby="references-title">
+        <p class="eyebrow">Sources &amp; reproducibility</p>
+        <h2 id="references-title">Read the original and rerun the smoke test</h2>
+        <ul class="refs">
+          <li><a href="https://github.com/MirRaonaq/SBD">Original data and modern test script</a></li>
+          <li><a href="https://github.com/lukeorland/splitta">Splitta sentence-boundary detector</a></li>
+          <li><a href="https://github.com/nipunsadvilkar/pySBD">pySBD source and documentation</a></li>
+          <li><a href="https://aclanthology.org/2024.emnlp-main.665/">Minixhofer et al., “Segment Any Text,” EMNLP 2024</a></li>
+          <li><a href="https://www.mirraonaq.com/">Back to Mir's portfolio</a></li>
+        </ul>
+        <p>Install pySBD and run <code>python benchmarks/modern_pysbd_smoke_test.py</code> from the SBD repository. The test data, score calculation, and limitations are documented alongside the script.</p>
+      </section>
+    </main>
+    <footer>Research retrospective by Mir Raonaq · Original course work from 2018; modern smoke test added as a limited follow-up.</footer>
+  </div>
 </body>
 </html>
